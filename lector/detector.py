@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
-CLASES = ["bloque", "operacion", "parametro"]
+OPERACIONES = ["PUSH", "POP", "MOV", "DUP", "CMP", "?", "JMP", "NEG", "ADD", "SUB", "MUL", "DIV", "MOD"]
+CLASES = ["bloque", "parametro"] + OPERACIONES + ["conector", "T"]
 
 
 @dataclass
@@ -26,16 +27,23 @@ class Caja:
 
 class Detector:
     def __init__(self, ruta_modelo, confianza_minima=0.4):
+        import torch
         from ultralytics import YOLO
 
         self.modelo = YOLO(ruta_modelo)
         self.confianza_minima = confianza_minima
+        self.dispositivo = "cpu"
+        if torch.backends.mps.is_available():
+            self.dispositivo = "mps"
 
-    def detectar(self, cuadro):
-        resultado = self.modelo.predict(cuadro, conf=self.confianza_minima, verbose=False)[0]
-        cajas = []
-        for caja in resultado.boxes:
-            x1, y1, x2, y2 = caja.xyxy[0].tolist()
-            clase = resultado.names[int(caja.cls[0])]
-            cajas.append(Caja(clase, x1, y1, x2, y2, float(caja.conf[0])))
-        return cajas
+    def detectar(self, cuadros):
+        resultados = self.modelo.predict(cuadros, conf=self.confianza_minima, device=self.dispositivo, verbose=False)
+        lecturas = []
+        for resultado in resultados:
+            cajas = []
+            for caja in resultado.boxes:
+                x1, y1, x2, y2 = caja.xyxy[0].tolist()
+                clase = resultado.names[int(caja.cls[0])]
+                cajas.append(Caja(clase, x1, y1, x2, y2, float(caja.conf[0])))
+            lecturas.append(cajas)
+        return lecturas

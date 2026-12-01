@@ -35,7 +35,7 @@ def main():
         for foto in sorted(carpeta.glob("*.jpg")):
             cuadro = cv2.imread(str(foto))
             alto, ancho = cuadro.shape[:2]
-            cajas = detector.detectar(cuadro)
+            cajas = detector.detectar([cuadro])[0]
             archivo.writestr(f"obj_train_data/{foto.stem}.txt", renglones(cajas, ancho, alto))
             nombres.append(f"data/obj_train_data/{foto.name}")
         archivo.writestr("obj.names", "\n".join(CLASES) + "\n")

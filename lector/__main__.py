@@ -1,5 +1,4 @@
 import argparse
-import threading
 import time
 
 from lector.camaras import abrir
@@ -14,26 +13,13 @@ from lector.votacion import HUECO, elegir, votar
 VENTANA = 0.3
 
 
-def observar(camara, fuente, detector, fichas, grafo, pausa):
-    ultima = 0.0
-    while True:
-        cuadro, hora = camara.ultimo()
-        if cuadro is None or hora == ultima:
-            time.sleep(0.01)
-            continue
-        ultima = hora
-        cajas = detector.detectar(cuadro)
-        grafo.publicar(fuente, (hora, leer(cajas, cuadro, fichas)))
-        time.sleep(pausa)
-
-
 def main():
     parametros = argparse.ArgumentParser()
     parametros.add_argument("--camaras", type=int, nargs="+", default=[0, 1, 2, 3])
     parametros.add_argument("--modelo", default="lector/modelos/detector.pt")
     parametros.add_argument("--fichas", default="lector/datos/fichas")
     parametros.add_argument("--minimo", type=int, default=2, help="cámaras que deben coincidir")
-    parametros.add_argument("--cps", type=float, default=5, help="cuadros por segundo por cámara")
+    parametros.add_argument("--cps", type=float, default=5, help="rondas por segundo, como máximo")
     args = parametros.parse_args()
 
     lenguaje = Lenguaje()
@@ -41,19 +27,27 @@ def main():
     servidor = Servidor()
     servidor.arrancar()
 
-    def votar_ventana(*lecturas):
-        recientes = [lectura for lectura in lecturas if lectura is not None]
+    def votar_ventana(lecturas):
+        recientes = []
+        ahora = 0.0
+        for lectura in lecturas:
+            if lectura is not None:
+                recientes.append(lectura)
+                ahora = max(ahora, lectura[0])
         if not recientes:
             return None
-        ahora = max(hora for hora, _ in recientes)
-        vigentes = [instrucciones for hora, instrucciones in recientes if ahora - hora <= VENTANA]
+        vigentes = []
+        for hora, instrucciones in recientes:
+            if ahora - hora <= VENTANA:
+                vigentes.append(instrucciones)
         minimo = min(args.minimo, len(vigentes))
         programa = []
         for votada in votar(vigentes):
             programa.append(elegir(votada, lenguaje.es_valida, minimo))
         return ahora, programa
 
-    def validar(programa):
+    def validar(entradas):
+        programa = entradas[0]
         if programa is None:
             return None
         for nombres in programa:
@@ -64,10 +58,12 @@ def main():
         return resultado
 
     grafo = Grafo()
-    lecturas = [grafo.fuente(f"camara {indice}") for indice in args.camaras]
-    votado = grafo.derivado("votacion", votar_ventana, *lecturas)
-    programa = grafo.derivado("programa", Estable(), votado)
-    veredicto = grafo.derivado("veredicto", validar, programa)
+    lecturas = []
+    for indice in args.camaras:
+        lecturas.append(grafo.fuente(f"camara {indice}"))
+    votado = grafo.derivado("votacion", votar_ventana, lecturas)
+    programa = grafo.derivado("programa", Estable(), [votado])
+    veredicto = grafo.derivado("veredicto", validar, [programa])
 
     def mostrar(valor, version):
         if valor["valido"]:
@@ -79,22 +75,31 @@ def main():
         servidor.enviar(valor["programa"], valor, version)
 
     grafo.escuchar(veredicto, mostrar)
-    grafo.arrancar()
 
+    detector = Detector(args.modelo)
     camaras = abrir(args.camaras)
-    for camara, fuente in zip(camaras, lecturas):
-        detector = Detector(args.modelo)
-        hilo = threading.Thread(
-            target=observar,
-            args=(camara, fuente, detector, fichas, grafo, 1 / args.cps),
-            daemon=True,
-        )
-        hilo.start()
-
     try:
         while True:
-            time.sleep(1)
+            inicio = time.time()
+            vivas = []
+            cuadros = []
+            for indice, fuente, camara in zip(args.camaras, lecturas, camaras):
+                cuadro, hora = camara.ultimo()
+                if cuadro is not None:
+                    vivas.append((indice, fuente, cuadro, hora))
+                    cuadros.append(cuadro)
+            if cuadros:
+                cambios = {}
+                vistas = []
+                for (indice, fuente, cuadro, hora), cajas in zip(vivas, detector.detectar(cuadros)):
+                    cambios[fuente] = (hora, leer(cajas, cuadro, fichas))
+                    vistas.append((indice, cuadro, cajas))
+                servidor.enviar_vistas(vistas)
+                grafo.propagar(cambios)
+            time.sleep(max(0, 1 / args.cps - (time.time() - inicio)))
     except KeyboardInterrupt:
+        pass
+    finally:
         for camara in camaras:
             camara.cerrar()
         lenguaje.cerrar()

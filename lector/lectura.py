@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from lector.detector import OPERACIONES
+
 
 @dataclass
 class Bloque:
@@ -15,9 +17,12 @@ class Bloque:
 
 
 def agrupar(cajas):
-    bloques = [Bloque(caja) for caja in cajas if caja.clase == "bloque"]
+    bloques = []
+    for caja in cajas:
+        if caja.clase == "bloque":
+            bloques.append(Bloque(caja))
     for cara in cajas:
-        if cara.clase == "bloque":
+        if cara.clase != "parametro" and cara.clase not in OPERACIONES:
             continue
         dueno = None
         for bloque in bloques:
@@ -26,11 +31,10 @@ def agrupar(cajas):
                 break
         if dueno is None:
             continue
-        if cara.clase == "operacion":
-            if dueno.operacion is None or cara.confianza > dueno.operacion.confianza:
-                dueno.operacion = cara
-        else:
+        if cara.clase == "parametro":
             dueno.parametros.append(cara)
+        elif dueno.operacion is None or cara.confianza > dueno.operacion.confianza:
+            dueno.operacion = cara
     return bloques
 
 
@@ -38,15 +42,24 @@ def ordenar_parametros(bloque):
     if bloque.operacion is None:
         return
     inicio = np.array(bloque.operacion.centro)
-    bloque.parametros.sort(key=lambda cara: np.linalg.norm(np.array(cara.centro) - inicio))
+    distancias = []
+    for i, cara in enumerate(bloque.parametros):
+        distancias.append((np.linalg.norm(np.array(cara.centro) - inicio), i))
+    distancias.sort()
+    ordenados = []
+    for _, i in distancias:
+        ordenados.append(bloque.parametros[i])
+    bloque.parametros = ordenados
 
 
 def direccion(bloque):
     if bloque.operacion is None or not bloque.parametros:
         return None
     inicio = np.array(bloque.operacion.centro)
-    fin = np.mean([cara.centro for cara in bloque.parametros], axis=0)
-    vector = fin - inicio
+    centros = []
+    for cara in bloque.parametros:
+        centros.append(cara.centro)
+    vector = np.mean(centros, axis=0) - inicio
     largo = np.linalg.norm(vector)
     if largo == 0:
         return None
@@ -57,14 +70,34 @@ def encadenar(bloques):
     if len(bloques) < 2:
         return list(bloques)
 
-    centro = np.mean([b.centro for b in bloques], axis=0)
-    actual = max(bloques, key=lambda b: np.linalg.norm(b.centro - centro))
+    centros = []
+    for bloque in bloques:
+        centros.append(bloque.centro)
+    centro = np.mean(centros, axis=0)
+
+    actual = bloques[0]
+    lejos = -1.0
+    for bloque in bloques:
+        distancia = np.linalg.norm(bloque.centro - centro)
+        if distancia > lejos:
+            lejos = distancia
+            actual = bloque
+
     cadena = [actual]
-    pendientes = [b for b in bloques if b is not actual]
+    pendientes = []
+    for bloque in bloques:
+        if bloque is not actual:
+            pendientes.append(bloque)
     while pendientes:
-        actual = min(pendientes, key=lambda b: np.linalg.norm(b.centro - cadena[-1].centro))
-        cadena.append(actual)
-        pendientes.remove(actual)
+        cerca = None
+        menor = 0.0
+        for bloque in pendientes:
+            distancia = np.linalg.norm(bloque.centro - cadena[-1].centro)
+            if cerca is None or distancia < menor:
+                cerca = bloque
+                menor = distancia
+        cadena.append(cerca)
+        pendientes.remove(cerca)
 
     acuerdo = 0.0
     for anterior, siguiente in zip(cadena, cadena[1:]):
@@ -80,15 +113,22 @@ def leer(cajas, cuadro, fichas):
     bloques = agrupar(cajas)
     for bloque in bloques:
         ordenar_parametros(bloque)
+    cadena = encadenar(bloques)
+
+    recortes = []
+    for bloque in cadena:
+        for cara in bloque.parametros:
+            recortes.append(cara.recortar(cuadro))
+    candidatos = fichas.candidatos(recortes)
 
     instrucciones = []
-    for bloque in encadenar(bloques):
-        ranuras = []
-        if bloque.operacion is None:
-            ranuras.append([])
-        else:
-            ranuras.append(fichas.candidatos(bloque.operacion.recortar(cuadro), "operaciones"))
-        for cara in bloque.parametros:
-            ranuras.append(fichas.candidatos(cara.recortar(cuadro), "parametros"))
+    k = 0
+    for bloque in cadena:
+        ranuras = [[]]
+        if bloque.operacion is not None:
+            ranuras[0].append((bloque.operacion.clase, bloque.operacion.confianza))
+        for _ in bloque.parametros:
+            ranuras.append(candidatos[k])
+            k += 1
         instrucciones.append(ranuras)
     return instrucciones

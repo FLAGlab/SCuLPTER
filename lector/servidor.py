@@ -3,14 +3,19 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import cv2
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.server import serve
 
+from lector.detector import Caja
+from lector.herramientas.ver import dibujar
 from lector.votacion import HUECO
 
 SIMULADOR = Path(__file__).parents[1] / "simulador"
 PUERTO_WEB = 8000
 PUERTO_SOCKET = 8765
+ANCHO_VISTA = 640
+ALTO_VISTA = 360
 
 SIN_LEER = "<sin leer>"
 
@@ -55,8 +60,13 @@ class Servidor:
     def enviar(self, programa, veredicto, version):
         instrucciones = []
         for nombres in programa:
-            nombres = [SIN_LEER if nombre == HUECO else nombre for nombre in nombres]
-            instrucciones.append({"token": nombres[0], "operandos": nombres[1:]})
+            limpios = []
+            for nombre in nombres:
+                if nombre == HUECO:
+                    limpios.append(SIN_LEER)
+                else:
+                    limpios.append(nombre)
+            instrucciones.append({"token": limpios[0], "operandos": limpios[1:]})
         mensaje = json.dumps({
             "tipo": "programa",
             "version": version,
@@ -71,3 +81,27 @@ class Servidor:
                 conexion.send(mensaje)
             except ConnectionClosed:
                 pass
+
+    def enviar_vistas(self, vistas):
+        with self.candado:
+            conexiones = list(self.conexiones)
+        if not conexiones:
+            return
+        mensajes = []
+        for indice, cuadro, cajas in vistas:
+            alto, ancho = cuadro.shape[:2]
+            ex = ANCHO_VISTA / ancho
+            ey = ALTO_VISTA / alto
+            escaladas = []
+            for caja in cajas:
+                escaladas.append(Caja(caja.clase, caja.x1 * ex, caja.y1 * ey, caja.x2 * ex, caja.y2 * ey, caja.confianza))
+            vista = dibujar(cv2.resize(cuadro, (ANCHO_VISTA, ALTO_VISTA)), escaladas, None)
+            cv2.putText(vista, f"camara {indice}", (10, ALTO_VISTA - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+            _, jpeg = cv2.imencode(".jpg", vista, [cv2.IMWRITE_JPEG_QUALITY, 70])
+            mensajes.append(bytes([indice]) + jpeg.tobytes())
+        for conexion in conexiones:
+            for mensaje in mensajes:
+                try:
+                    conexion.send(mensaje)
+                except ConnectionClosed:
+                    pass

@@ -14,7 +14,7 @@ def escribir_yaml(carpeta):
         "names:",
     ]
     for numero, clase in enumerate(CLASES):
-        lineas.append(f"  {numero}: {clase}")
+        lineas.append(f'  {numero}: "{clase}"')
     ruta.write_text("\n".join(lineas) + "\n")
     return ruta
 

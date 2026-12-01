@@ -47,7 +47,9 @@ def main():
     ultima = 0.0
 
     while True:
-        cuadros = [camara.ultimo()[0] for camara in camaras]
+        cuadros = []
+        for camara in camaras:
+            cuadros.append(camara.ultimo()[0])
         vista = mosaico(cuadros, args.camaras)
         estado = f"{numero} fotos"
         if rafaga:

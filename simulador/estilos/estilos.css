@@ -136,6 +136,10 @@ button { cursor: pointer; }
 #estado-camara { color: var(--text-2); }
 #interruptor-camara { display: flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }
 #interruptor-camara input { margin: 0 0 0 auto; }
+#vistas-camara { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+#vistas-camara:empty { display: none; }
+#vistas-camara img { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--field); cursor: zoom-in; }
+#vistas-camara img.grande { grid-column: span 2; cursor: zoom-out; }
 
 #lista-programa { display: flex; flex-direction: column; gap: 2px; }
 .linea-programa {

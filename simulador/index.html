@@ -72,6 +72,16 @@
     <div class="sec"><div class="sec-head">Traza</div><div class="tabla-traza"><table id="ej-traza"></table></div><p id="ej-traza-nota" class="nota"></p></div>
     <div class="sec"><div class="sec-head">Valor vacío</div><p class="nota">El valor vacío se representa con #. Por ejemplo, dividir por cero lo produce. La aritmética con # detiene la ejecución; ? también salta cuando encuentra #.</p></div>
   </div>
+  <div class="sec mesa-solo">
+    <div class="sec-head">Cámaras</div>
+    <label id="interruptor-camara" class="toggle-row">
+      Leer desde las cámaras
+      <input type="checkbox" id="camara-activa" />
+      <span class="toggle"></span>
+    </label>
+    <div id="estado-camara" class="desconectado">Inicia el lector con python3 -m lector.</div>
+    <div id="vistas-camara"></div>
+  </div>
   <div class="sec mesa-solo" id="sec-seleccion" hidden>
     <div id="seleccion"></div>
   </div>
@@ -113,15 +123,6 @@
     <p id="mesa-estado" class="nota" role="status"></p>
     <div id="mesa-pilas"></div>
     <button class="accion" id="mesa-ver-ejecucion">Abrir ejecución</button>
-  </div>
-  <div class="sec mesa-solo">
-    <div class="sec-head">Cámaras</div>
-    <label id="interruptor-camara" class="toggle-row">
-      Leer desde las cámaras
-      <input type="checkbox" id="camara-activa" />
-      <span class="toggle"></span>
-    </label>
-    <div id="estado-camara" class="desconectado">Inicia el lector con python3 -m lector.</div>
   </div>
 </div>
 

@@ -1,5 +1,4 @@
 from collections import Counter
-from itertools import product
 
 HUECO = "_"
 SALTO = -1
@@ -26,7 +25,9 @@ def parecido(a, b):
 
 def alinear(referencia, otra):
     n, m = len(referencia), len(otra)
-    tabla = [[0] * (m + 1) for _ in range(n + 1)]
+    tabla = []
+    for _ in range(n + 1):
+        tabla.append([0] * (m + 1))
     for i in range(1, n + 1):
         tabla[i][0] = i * SALTO
     for j in range(1, m + 1):
@@ -61,18 +62,32 @@ def votar_ranura(ranuras):
             puntaje[nombre] += valor
         if ranura:
             apoyo[ranura[0][0]] += 1
-    votos = [(nombre, puntaje[nombre], apoyo[nombre]) for nombre in puntaje]
-    votos.sort(key=lambda voto: voto[1], reverse=True)
+    orden = []
+    for i, nombre in enumerate(puntaje):
+        orden.append((-puntaje[nombre], i, nombre))
+    orden.sort()
+    votos = []
+    for _, _, nombre in orden:
+        votos.append((nombre, puntaje[nombre], apoyo[nombre]))
     return votos
 
 
 def votar(lecturas):
-    lecturas = [lectura for lectura in lecturas if lectura]
-    if not lecturas:
-        return []
-    referencia = max(lecturas, key=len)
-    columnas = [[instruccion] for instruccion in referencia]
+    utiles = []
     for lectura in lecturas:
+        if lectura:
+            utiles.append(lectura)
+    if not utiles:
+        return []
+
+    referencia = utiles[0]
+    for lectura in utiles:
+        if len(lectura) > len(referencia):
+            referencia = lectura
+    columnas = []
+    for instruccion in referencia:
+        columnas.append([instruccion])
+    for lectura in utiles:
         if lectura is referencia:
             continue
         for columna, pareja in zip(columnas, alinear(referencia, lectura)):
@@ -81,11 +96,21 @@ def votar(lecturas):
 
     programa = []
     for columna in columnas:
-        largos = Counter(len(instruccion) for instruccion in columna)
-        largo = max(largos, key=lambda n: (largos[n], n))
+        largos = Counter()
+        for instruccion in columna:
+            largos[len(instruccion)] += 1
+        largo = 0
+        veces = 0
+        for n, cuantas in largos.items():
+            if cuantas > veces or (cuantas == veces and n > largo):
+                largo = n
+                veces = cuantas
         votada = []
         for posicion in range(largo):
-            ranuras = [instruccion[posicion] for instruccion in columna if posicion < len(instruccion)]
+            ranuras = []
+            for instruccion in columna:
+                if posicion < len(instruccion):
+                    ranuras.append(instruccion[posicion])
             votada.append(votar_ranura(ranuras))
         programa.append(votada)
     return programa
@@ -106,10 +131,28 @@ def elegir(votada, es_valida, minimo):
                 nombres.append(HUECO)
         return nombres
 
-    opciones = [ranura[:3] for ranura in votada]
-    combinaciones = sorted(product(*opciones), key=lambda c: sum(voto[1] for voto in c), reverse=True)
-    for combinacion in combinaciones:
-        nombres = [voto[0] for voto in combinacion]
+    combinaciones = [[]]
+    for ranura in votada:
+        nuevas = []
+        for combinacion in combinaciones:
+            for voto in ranura[:3]:
+                nuevas.append(combinacion + [voto])
+        combinaciones = nuevas
+    orden = []
+    for i, combinacion in enumerate(combinaciones):
+        suma = 0.0
+        for voto in combinacion:
+            suma += voto[1]
+        orden.append((-suma, i))
+    orden.sort()
+    for _, i in orden:
+        nombres = []
+        for voto in combinaciones[i]:
+            nombres.append(voto[0])
         if es_valida(nombres):
             return nombres
-    return [ranura[0][0] for ranura in votada]
+
+    nombres = []
+    for ranura in votada:
+        nombres.append(ranura[0][0])
+    return nombres

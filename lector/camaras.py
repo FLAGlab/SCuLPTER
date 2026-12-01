@@ -13,7 +13,7 @@ class Camara:
         self.captura = cv2.VideoCapture(indice)
         if not self.captura.isOpened():
             raise RuntimeError(f"No se pudo abrir la cámara {indice}")
-        self.captura.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        self.captura.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc("M", "J", "P", "G"))
         self.captura.set(cv2.CAP_PROP_FRAME_WIDTH, ANCHO)
         self.captura.set(cv2.CAP_PROP_FRAME_HEIGHT, ALTO)
 
@@ -45,4 +45,7 @@ class Camara:
 
 
 def abrir(indices):
-    return [Camara(indice) for indice in indices]
+    camaras = []
+    for indice in indices:
+        camaras.append(Camara(indice))
+    return camaras

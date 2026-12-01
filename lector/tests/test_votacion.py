@@ -1,17 +1,31 @@
 from lector.votacion import HUECO, alinear, elegir, votar
 
 
-def instruccion(*nombres, parecido=0.9):
-    return [[(nombre, parecido)] for nombre in nombres]
+def instruccion(nombres, parecido=0.9):
+    ranuras = []
+    for nombre in nombres:
+        ranuras.append([(nombre, parecido)])
+    return ranuras
 
 
-PUSH = instruccion("PUSH", "a", "2")
-DUP = instruccion("DUP", "a")
-ADD = instruccion("ADD", "a")
+PUSH = instruccion(["PUSH", "a", "2"])
+DUP = instruccion(["DUP", "a"])
+ADD = instruccion(["ADD", "a"])
 
 
-def nombres(programa, es_valida=lambda n: True, minimo=1):
-    return [elegir(votada, es_valida, minimo) for votada in programa]
+def siempre(nombres):
+    return True
+
+
+def sin_mov(nombres):
+    return nombres[0] != "MOV"
+
+
+def nombres(programa, es_valida=siempre, minimo=1):
+    elegidos = []
+    for votada in programa:
+        elegidos.append(elegir(votada, es_valida, minimo))
+    return elegidos
 
 
 def test_dos_lecturas_iguales_se_alinean_una_a_una():
@@ -23,7 +37,7 @@ def test_una_camara_que_no_vio_un_bloque_deja_un_hueco_en_la_alineacion():
 
 
 def test_gana_lo_que_ven_mas_camaras():
-    otra = instruccion("PUSH", "b", "2")
+    otra = instruccion(["PUSH", "b", "2"])
     programa = votar([[PUSH], [PUSH], [otra]])
     assert nombres(programa) == [["PUSH", "a", "2"]]
 
@@ -40,11 +54,7 @@ def test_el_lenguaje_descarta_la_combinacion_invalida():
         [("2", 0.9)],
     ]
     programa = votar([[dudosa], [dudosa]])
-
-    def es_valida(n):
-        return n[0] != "MOV"
-
-    assert nombres(programa, es_valida, minimo=2) == [["PUSH", "a", "2"]]
+    assert nombres(programa, sin_mov, minimo=2) == [["PUSH", "a", "2"]]
 
 
 def test_sin_lecturas_no_hay_programa():

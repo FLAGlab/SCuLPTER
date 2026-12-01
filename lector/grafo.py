@@ -1,7 +1,3 @@
-import queue
-import threading
-
-
 class Nodo:
     def __init__(self, nombre, funcion=None, entradas=()):
         self.nombre = nombre
@@ -14,7 +10,6 @@ class Nodo:
 class Grafo:
     def __init__(self):
         self.nodos = []
-        self.cola = queue.Queue()
         self.al_cambiar = {}
 
     def fuente(self, nombre):
@@ -22,7 +17,7 @@ class Grafo:
         self.nodos.append(nodo)
         return nodo
 
-    def derivado(self, nombre, funcion, *entradas):
+    def derivado(self, nombre, funcion, entradas):
         nodo = Nodo(nombre, funcion, entradas)
         self.nodos.append(nodo)
         return nodo
@@ -30,18 +25,22 @@ class Grafo:
     def escuchar(self, nodo, funcion):
         self.al_cambiar[nodo] = funcion
 
-    def publicar(self, fuente, valor):
-        self.cola.put((fuente, valor))
-
-    def propagar(self, fuente, valor):
+    def propagar(self, cambios):
         cambiados = set()
-        self._asignar(fuente, valor, cambiados)
+        for fuente, valor in cambios.items():
+            self._asignar(fuente, valor, cambiados)
         for nodo in self.nodos:
             if nodo.funcion is None:
                 continue
-            if not any(entrada in cambiados for entrada in nodo.entradas):
+            valores = []
+            tocado = False
+            for entrada in nodo.entradas:
+                valores.append(entrada.valor)
+                if entrada in cambiados:
+                    tocado = True
+            if not tocado:
                 continue
-            nuevo = nodo.funcion(*[entrada.valor for entrada in nodo.entradas])
+            nuevo = nodo.funcion(valores)
             if nuevo != nodo.valor:
                 self._asignar(nodo, nuevo, cambiados)
 
@@ -52,16 +51,6 @@ class Grafo:
         if nodo in self.al_cambiar:
             self.al_cambiar[nodo](valor, nodo.version)
 
-    def correr(self):
-        while True:
-            fuente, valor = self.cola.get()
-            self.propagar(fuente, valor)
-
-    def arrancar(self):
-        hilo = threading.Thread(target=self.correr, daemon=True)
-        hilo.start()
-        return hilo
-
 
 class Estable:
     def __init__(self, veces=3):
@@ -70,7 +59,8 @@ class Estable:
         self.repeticiones = 0
         self.actual = None
 
-    def __call__(self, votado):
+    def __call__(self, entradas):
+        votado = entradas[0]
         if votado is None:
             return self.actual
         _, programa = votado

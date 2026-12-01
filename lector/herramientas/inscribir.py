@@ -4,19 +4,17 @@ from pathlib import Path
 import cv2
 
 from lector.camaras import Camara
-from lector.fichas import TIPOS
 
 CARPETA = Path("lector/datos/fichas")
 
 
 def main():
     parametros = argparse.ArgumentParser()
-    parametros.add_argument("--tipo", choices=TIPOS, required=True)
     parametros.add_argument("--nombre", required=True)
     parametros.add_argument("--camara", type=int, default=0)
     args = parametros.parse_args()
 
-    carpeta = CARPETA / args.tipo / args.nombre
+    carpeta = CARPETA / args.nombre
     carpeta.mkdir(parents=True, exist_ok=True)
     numero = len(list(carpeta.glob("*.png")))
     camara = Camara(args.camara)

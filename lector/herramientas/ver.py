@@ -7,8 +7,8 @@ from lector.detector import Detector
 from lector.herramientas.capturar import mosaico
 from lector.lectura import agrupar, encadenar, ordenar_parametros
 
-COLORES = {"bloque": (230, 120, 40), "operacion": (60, 190, 60), "parametro": (30, 150, 255)}
-TIPOS = {"operacion": "operaciones", "parametro": "parametros"}
+COLORES = {"bloque": (230, 120, 40), "parametro": (30, 150, 255), "conector": (200, 60, 200), "T": (200, 60, 200)}
+VERDE = (60, 190, 60)
 
 
 def cargar_fichas(carpeta):
@@ -35,18 +35,18 @@ def dibujar(cuadro, cajas, fichas):
         orden[id(bloque.caja)] = numero
 
     for caja in cajas:
-        color = COLORES[caja.clase]
+        color = COLORES.get(caja.clase, VERDE)
         x1, y1, x2, y2 = int(caja.x1), int(caja.y1), int(caja.x2), int(caja.y2)
         cv2.rectangle(vista, (x1, y1), (x2, y2), color, 2)
         if caja.clase == "bloque":
             texto = f"bloque {orden.get(id(caja), '?')}"
         else:
-            texto = caja.clase
-            if fichas is not None:
-                candidatos = fichas.candidatos(caja.recortar(cuadro), TIPOS[caja.clase])
-                if candidatos:
-                    nombre, parecido = candidatos[0]
-                    texto = f"{nombre} {parecido:.2f}"
+            texto = f"{caja.clase} {caja.confianza:.2f}"
+        if caja.clase == "parametro" and fichas is not None:
+            candidatos = fichas.candidatos([caja.recortar(cuadro)])[0]
+            if candidatos:
+                nombre, parecido = candidatos[0]
+                texto = f"{nombre} {parecido:.2f}"
         rotulo(vista, texto, x1, y1, color)
     return vista
 
@@ -57,7 +57,7 @@ def ver_fotos(carpeta, detector, fichas, salida):
         Path(salida).mkdir(parents=True, exist_ok=True)
     for foto in fotos:
         cuadro = cv2.imread(str(foto))
-        vista = dibujar(cuadro, detector.detectar(cuadro), fichas)
+        vista = dibujar(cuadro, detector.detectar([cuadro])[0], fichas)
         if salida:
             cv2.imwrite(str(Path(salida) / foto.name), vista)
             continue
@@ -71,13 +71,24 @@ def ver_camaras(indices, detector, fichas):
 
     camaras = abrir(indices)
     while True:
-        vistas = []
+        cuadros = []
+        vivos = []
         for camara in camaras:
-            cuadro, _ = camara.ultimo()
+            cuadro = camara.ultimo()[0]
+            cuadros.append(cuadro)
+            if cuadro is not None:
+                vivos.append(cuadro)
+        cajas = []
+        if vivos:
+            cajas = detector.detectar(vivos)
+        vistas = []
+        k = 0
+        for cuadro in cuadros:
             if cuadro is None:
                 vistas.append(None)
             else:
-                vistas.append(dibujar(cuadro, detector.detectar(cuadro), fichas))
+                vistas.append(dibujar(cuadro, cajas[k], fichas))
+                k += 1
         cv2.imshow("ver", mosaico(vistas, indices))
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break

@@ -879,15 +879,38 @@ function reemplazarProgramaDesdeCamara(instrucciones) {
   actualizar();
 }
 let websocketCamara = null;
+const vistasCamara = new Map();
 function conectarCamara() {
   if (!$("camara-activa").checked || (websocketCamara && websocketCamara.readyState < 2)) return;
   const ws = new WebSocket("ws://localhost:8765");
+  ws.binaryType = "arraybuffer";
   websocketCamara = ws;
   ws.onopen = () => { $("estado-camara").textContent = "Conectado al lector."; $("estado-camara").className = "conectado"; };
-  ws.onclose = () => { $("estado-camara").textContent = "Sin conexión con el lector."; $("estado-camara").className = "desconectado"; setTimeout(conectarCamara, 2000); };
+  ws.onclose = () => {
+    $("estado-camara").textContent = "Sin conexión con el lector."; $("estado-camara").className = "desconectado";
+    for (const img of vistasCamara.values()) URL.revokeObjectURL(img.src);
+    vistasCamara.clear(); $("vistas-camara").replaceChildren();
+    setTimeout(conectarCamara, 2000);
+  };
   ws.onerror = () => ws.close();
   ws.onmessage = e => {
-    if (!$("camara-activa").checked || !listo) return;
+    if (!$("camara-activa").checked) return;
+    if (e.data instanceof ArrayBuffer) {
+      const indice = new Uint8Array(e.data)[0];
+      let img = vistasCamara.get(indice);
+      if (!img) {
+        img = document.createElement("img");
+        img.alt = `Cámara ${indice}`;
+        img.addEventListener("click", () => img.classList.toggle("grande"));
+        vistasCamara.set(indice, img);
+        $("vistas-camara").append(img);
+      }
+      const anterior = img.src;
+      img.src = URL.createObjectURL(new Blob([e.data.slice(1)], { type: "image/jpeg" }));
+      if (anterior) URL.revokeObjectURL(anterior);
+      return;
+    }
+    if (!listo) return;
     try { const mensaje = JSON.parse(e.data); if (mensaje.tipo === "programa") reemplazarProgramaDesdeCamara(mensaje.instrucciones); }
     catch (error) { aviso(`No se pudo reconstruir la lectura: ${error.message}`); }
   };
