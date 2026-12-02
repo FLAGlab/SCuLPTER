@@ -58,6 +58,15 @@ def test_una_cara_fuera_de_todo_bloque_se_ignora():
     assert len(bloques[0].parametros) == 2
 
 
+def test_con_cajas_superpuestas_la_cara_va_al_bloque_mas_cercano():
+    a = Caja("bloque", 0, 0, 100, 100)
+    b = Caja("bloque", 60, 60, 160, 160)
+    cara = Caja("parametro", 80, 80, 90, 90)
+    bloques = agrupar([a, b, cara])
+    assert bloques[0].parametros == []
+    assert bloques[1].parametros == [cara]
+
+
 def test_un_conector_no_se_toma_como_operacion():
     cajas = [Caja("conector", 2, 2, 30, 28, 0.99)] + bloque(0, 0)
     b = agrupar(cajas)[0]

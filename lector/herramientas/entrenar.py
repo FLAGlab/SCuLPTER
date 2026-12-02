@@ -30,7 +30,7 @@ def main():
     from ultralytics import YOLO
 
     yaml = escribir_yaml(Path(args.datos))
-    modelo = YOLO("yolo11n.pt")
+    modelo = YOLO("yolo26n.pt")
     resultado = modelo.train(
         data=str(yaml),
         epochs=args.epocas,

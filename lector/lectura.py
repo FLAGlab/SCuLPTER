@@ -24,11 +24,16 @@ def agrupar(cajas):
     for cara in cajas:
         if cara.clase != "parametro" and cara.clase not in OPERACIONES:
             continue
+        punto = np.array(cara.centro)
         dueno = None
+        menor = 0.0
         for bloque in bloques:
-            if bloque.caja.contiene(cara.centro):
+            if not bloque.caja.contiene(cara.centro):
+                continue
+            distancia = np.linalg.norm(bloque.centro - punto)
+            if dueno is None or distancia < menor:
                 dueno = bloque
-                break
+                menor = distancia
         if dueno is None:
             continue
         if cara.clase == "parametro":
