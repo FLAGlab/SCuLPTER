@@ -24,6 +24,7 @@ def main():
     parametros.add_argument("--datos", default="lector/datos/dataset")
     parametros.add_argument("--epocas", type=int, default=80)
     parametros.add_argument("--tamano", type=int, default=1280)
+    parametros.add_argument("--lote", type=int, default=4)
     parametros.add_argument("--dispositivo", default="mps", help="mps en Mac, 0 con GPU, cpu si no")
     args = parametros.parse_args()
 
@@ -35,6 +36,7 @@ def main():
         data=str(yaml),
         epochs=args.epocas,
         imgsz=args.tamano,
+        batch=args.lote,
         device=args.dispositivo,
         project="runs",
         name="detector",
