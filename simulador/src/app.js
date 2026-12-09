@@ -867,7 +867,8 @@ function reemplazarProgramaDesdeCamara(instrucciones) {
   origenPrograma = "camara";
   const nuevo = new Montaje();
   instrucciones.forEach((i, n) => {
-    const capacidad = Math.max(OPERACIONES[i.token]?.[0] || 1, Math.min(2, i.operandos.length));
+    const rango = OPERACIONES[i.token] || [1, 2];
+    const capacidad = Math.min(rango[1], Math.max(rango[0], i.operandos.length));
     const b = nuevo.agregarBloque(i.token, capacidad, [0, 0, n * 80]);
     i.operandos.slice(0, capacidad).forEach((valor, j) => {
       if (valor === SIN_LEER) return;
