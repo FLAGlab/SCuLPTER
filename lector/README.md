@@ -14,7 +14,7 @@ camara 3 ─┘
 | --- | --- |
 | `camaras.py` | Un hilo por cámara; guarda solo el último cuadro |
 | `detector.py` | YOLO con 17 clases: `bloque`, `parametro`, las 13 operaciones, `conector` y `T`. Detecta los cuadros de todas las cámaras de una vez |
-| `fichas.py` | Reconoce cada parámetro dibujado comparándolo con las fichas inscritas (DINOv2, sin entrenar, en lote) |
+| `fichas.py` | Reconoce cada parámetro dibujado: con un clasificador entrenado con recortes de las sesiones (`lector/modelos/fichas.pt`) o comparándolo con las fichas inscritas (DINOv2, sin entrenar) |
 | `lectura.py` | Cajas de una cámara → secuencia de instrucciones con candidatos |
 | `votacion.py` | Alinea las lecturas de todas las cámaras y vota ranura por ranura |
 | `grafo.py` | Grafo de dependencias: propaga sin glitches y numera las versiones |
@@ -38,11 +38,16 @@ npm run build:simulator      # genera simulador/generado/interprete.js
    Exporta como «Ultralytics YOLO Detection» en `lector/datos/dataset/`. Procura que cada operación aparezca en varias fotos y desde varias cámaras.
 3. **Detector.** `python3 -m lector.herramientas.entrenar`. Queda en `lector/modelos/detector.pt`.
 4. **El resto, corrigiendo en vez de dibujar.** `python3 -m lector.herramientas.prellenar --fotos lector/datos/fotos/s2-objetos` crea `s2-objetos-etiquetas.zip`; en CVAT se importa como «YOLO 1.1» sobre las mismas fotos y solo se corrigen las cajas. Se vuelve a entrenar y se repite.
-5. **Fichas.** Solo los parámetros, al empezar cada sesión, porque cada persona dibuja los suyos:
+5. **Fichas.** Por defecto se usa el clasificador `lector/modelos/fichas.pt`, entrenado con los recortes de cada parámetro que salen de las fotos etiquetadas de `s3-programas`, donde se sabe qué programa estaba armado. Con las fichas del 9 de diciembre acierta 42 de 46 recortes de validación; comparando con fichas inscritas a mano, 11 de 46. Para usar fichas inscritas, pasa `--fichas lector/datos/fichas` e inscríbelas al empezar cada sesión:
    `python3 -m lector.herramientas.inscribir --nombre triangulo`
    `python3 -m lector.herramientas.inscribir --nombre -10`
 6. **Ver los recuadros.** `python3 -m lector.herramientas.ver` muestra las 4 cámaras con cada bloque numerado en el orden de lectura y cada ficha con su nombre. Con `--fotos carpeta --salida carpeta-vista` dibuja sobre fotos guardadas.
-7. **En vivo.** `python3 -m lector --camaras 0 1 2 3`, abre http://localhost:8000 y activa «Leer desde las cámaras» en la Mesa. En cada ronda se leen las 4 cámaras juntas y se votan juntas; el programa cambia cuando se repite igual en 3 rondas seguidas. Debajo del interruptor aparecen las 4 cámaras en vivo con sus recuadros y el número de cada bloque en el orden de lectura; un clic agranda una vista.
+7. **Medir la lectura.** Arma un programa en la mesa y captura una ráfaga diciendo cuál es:
+   `python3 -m lector.herramientas.capturar --sesion s3-programas --programa "PUSH a 3; PUSH a 5; ADD a"`
+   Cada vez que se ejecuta con `--programa` crea una subcarpeta (`p01`, `p02`…) con sus fotos y un `programa.txt`. Cambia de programa saliendo con `q` y volviendo a ejecutar. Los parámetros se escriben con el nombre de su ficha, así que conviene inscribir las fichas el mismo día. Luego:
+   `python3 -m lector.herramientas.medir --sesion lector/datos/fotos/s3-programas`
+   Lee cada instante con todas sus cámaras, vota y valida con Scala, igual que en vivo, y dice cuántos instantes salieron exactos y cuántos con las operaciones bien, junto con las lecturas equivocadas más comunes. Con `--camaras 3` mide solo esa cámara, para probar una demo con un único celular.
+8. **En vivo.** `python3 -m lector --camaras 0 1 2 3`, abre http://localhost:8000 y activa «Leer desde las cámaras» en la Mesa. En cada ronda se leen las 4 cámaras juntas y se votan juntas; el programa cambia cuando se repite igual en 3 rondas seguidas. Debajo del interruptor aparecen las 4 cámaras en vivo con sus recuadros y el número de cada bloque en el orden de lectura; un clic agranda una vista.
 
 ## Cámaras (Logitech C270)
 
@@ -50,6 +55,16 @@ npm run build:simulator      # genera simulador/generado/interprete.js
 - A 45 cm, una cara de 15 mm mide unos 45 px. Más allá de 60 cm baja de 35 px y la lectura se vuelve frágil.
 - Cada cámara cubre unos 40×23 cm a 45 cm: la zona de trabajo es de unos 35×25 cm, con una cámara en cada esquina.
 - En macOS el índice de cada cámara puede cambiar al reconectarlas: revisa con `capturar` antes de cada sesión.
+
+## Celulares
+
+`--camaras` acepta índices de cámaras del Mac y URLs de celulares, mezclados: `python3 -m lector --camaras 3 http://192.168.1.20:8080/video`. Lo mismo vale para `capturar`, `ver` e `inscribir --camara`.
+
+- Un iPhone con Continuity Camera aparece como una cámara más del Mac. `ffmpeg -f avfoundation -list_devices true -i ""` lista los índices.
+- Cualquier otro celular, Android o iPhone, necesita una app que transmita la cámara por wifi como MJPEG o RTSP, conectada a la misma red que el Mac. La URL la muestra la app; con IP Webcam en Android es `http://IP:8080/video`.
+- Las fotos y las vistas llevan la IP del celular como nombre (`0000_cam192.168.1.20.jpg`).
+- Si se corta el wifi, la cámara se vuelve a conectar sola.
+- Cada celular es una cámara más en la votación: `--minimo 2` pide que coincidan dos; con una sola cámara basta una.
 
 ## Alcance
 

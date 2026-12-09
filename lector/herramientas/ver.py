@@ -14,9 +14,9 @@ VERDE = (60, 190, 60)
 def cargar_fichas(carpeta):
     if not Path(carpeta).exists():
         return None
-    from lector.fichas import Fichas, Modelo
+    from lector.fichas import abrir
 
-    return Fichas(carpeta, Modelo())
+    return abrir(carpeta)
 
 
 def rotulo(cuadro, texto, x, y, color):
@@ -66,10 +66,13 @@ def ver_fotos(carpeta, detector, fichas, salida):
             break
 
 
-def ver_camaras(indices, detector, fichas):
+def ver_camaras(origenes, detector, fichas):
     from lector.camaras import abrir
 
-    camaras = abrir(indices)
+    camaras = abrir(origenes)
+    nombres = []
+    for camara in camaras:
+        nombres.append(camara.nombre)
     while True:
         cuadros = []
         vivos = []
@@ -89,7 +92,7 @@ def ver_camaras(indices, detector, fichas):
             else:
                 vistas.append(dibujar(cuadro, cajas[k], fichas))
                 k += 1
-        cv2.imshow("ver", mosaico(vistas, indices))
+        cv2.imshow("ver", mosaico(vistas, nombres))
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
     for camara in camaras:
@@ -98,11 +101,11 @@ def ver_camaras(indices, detector, fichas):
 
 def main():
     parametros = argparse.ArgumentParser()
-    parametros.add_argument("--camaras", type=int, nargs="+", default=[0, 1, 2, 3])
+    parametros.add_argument("--camaras", nargs="+", default=["0", "1", "3"], help="índices de cámaras del Mac o URLs de celulares")
     parametros.add_argument("--fotos", help="carpeta de fotos en vez de las cámaras")
     parametros.add_argument("--salida", help="guarda las fotos con recuadros en esta carpeta")
     parametros.add_argument("--modelo", default="lector/modelos/detector.pt")
-    parametros.add_argument("--fichas", default="lector/datos/fichas")
+    parametros.add_argument("--fichas", default="lector/modelos/fichas.pt", help="clasificador .pt o carpeta de fichas inscritas")
     args = parametros.parse_args()
 
     detector = Detector(args.modelo)

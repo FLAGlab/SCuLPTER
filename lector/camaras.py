@@ -1,18 +1,26 @@
 import threading
 import time
+from urllib.parse import urlparse
 
 import cv2
 
-ANCHO = 1280
-ALTO = 720
+ANCHO = 1920
+ALTO = 1080
 
 
 class Camara:
-    def __init__(self, indice):
-        self.indice = indice
-        self.captura = cv2.VideoCapture(indice)
+    def __init__(self, origen):
+        origen = str(origen)
+        self.nombre = origen
+        self.red = not origen.isdigit()
+        if self.red:
+            self.nombre = urlparse(origen).hostname
+            self.origen = origen
+        else:
+            self.origen = int(origen)
+        self.captura = cv2.VideoCapture(self.origen)
         if not self.captura.isOpened():
-            raise RuntimeError(f"No se pudo abrir la cámara {indice}")
+            raise RuntimeError(f"No se pudo abrir la cámara {origen}")
         self.captura.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc("M", "J", "P", "G"))
         self.captura.set(cv2.CAP_PROP_FRAME_WIDTH, ANCHO)
         self.captura.set(cv2.CAP_PROP_FRAME_HEIGHT, ALTO)
@@ -28,7 +36,9 @@ class Camara:
         while self.activa:
             ok, cuadro = self.captura.read()
             if not ok:
-                time.sleep(0.05)
+                time.sleep(0.5)
+                if self.red:
+                    self.captura.open(self.origen)
                 continue
             with self.candado:
                 self.cuadro = cuadro
@@ -44,8 +54,8 @@ class Camara:
         self.captura.release()
 
 
-def abrir(indices):
+def abrir(origenes):
     camaras = []
-    for indice in indices:
-        camaras.append(Camara(indice))
+    for origen in origenes:
+        camaras.append(Camara(origen))
     return camaras

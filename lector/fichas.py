@@ -65,3 +65,37 @@ class Fichas:
             for valor, nombre in orden[:cuantos]:
                 resultado[i].append((nombre, -valor))
         return resultado
+
+
+class Clasificador:
+    def __init__(self, ruta):
+        from ultralytics import YOLO
+
+        self.modelo = YOLO(ruta)
+
+    def candidatos(self, recortes, cuantos=3):
+        resultado = []
+        validos = []
+        posiciones = []
+        for i, recorte in enumerate(recortes):
+            resultado.append([])
+            if recorte.size:
+                validos.append(recorte)
+                posiciones.append(i)
+        if not validos:
+            return resultado
+
+        for i, prediccion in zip(posiciones, self.modelo.predict(validos, imgsz=96, device="cpu", verbose=False)):
+            orden = []
+            for clase, valor in enumerate(prediccion.probs.data.tolist()):
+                orden.append((-valor, prediccion.names[clase]))
+            orden.sort()
+            for valor, nombre in orden[:cuantos]:
+                resultado[i].append((nombre, -valor))
+        return resultado
+
+
+def abrir(ruta):
+    if str(ruta).endswith(".pt"):
+        return Clasificador(ruta)
+    return Fichas(ruta, Modelo())

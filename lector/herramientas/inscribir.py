@@ -11,7 +11,7 @@ CARPETA = Path("lector/datos/fichas")
 def main():
     parametros = argparse.ArgumentParser()
     parametros.add_argument("--nombre", required=True)
-    parametros.add_argument("--camara", type=int, default=0)
+    parametros.add_argument("--camara", default="0", help="índice de una cámara del Mac o URL de un celular")
     args = parametros.parse_args()
 
     carpeta = CARPETA / args.nombre

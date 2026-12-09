@@ -3,7 +3,7 @@ import time
 
 from lector.camaras import abrir
 from lector.detector import Detector
-from lector.fichas import Fichas, Modelo
+from lector.fichas import abrir as abrir_fichas
 from lector.grafo import Estable, Grafo
 from lector.lectura import leer
 from lector.lenguaje import Lenguaje, codigo
@@ -15,15 +15,15 @@ VENTANA = 0.3
 
 def main():
     parametros = argparse.ArgumentParser()
-    parametros.add_argument("--camaras", type=int, nargs="+", default=[0, 1, 2, 3])
+    parametros.add_argument("--camaras", nargs="+", default=["0", "1", "3"], help="índices de cámaras del Mac o URLs de celulares")
     parametros.add_argument("--modelo", default="lector/modelos/detector.pt")
-    parametros.add_argument("--fichas", default="lector/datos/fichas")
+    parametros.add_argument("--fichas", default="lector/modelos/fichas.pt", help="clasificador .pt o carpeta de fichas inscritas")
     parametros.add_argument("--minimo", type=int, default=2, help="cámaras que deben coincidir")
     parametros.add_argument("--cps", type=float, default=5, help="rondas por segundo, como máximo")
     args = parametros.parse_args()
 
     lenguaje = Lenguaje()
-    fichas = Fichas(args.fichas, Modelo())
+    fichas = abrir_fichas(args.fichas)
     servidor = Servidor()
     servidor.arrancar()
 
@@ -59,8 +59,8 @@ def main():
 
     grafo = Grafo()
     lecturas = []
-    for indice in args.camaras:
-        lecturas.append(grafo.fuente(f"camara {indice}"))
+    for origen in args.camaras:
+        lecturas.append(grafo.fuente(f"camara {origen}"))
     votado = grafo.derivado("votacion", votar_ventana, lecturas)
     programa = grafo.derivado("programa", Estable(), [votado])
     veredicto = grafo.derivado("veredicto", validar, [programa])
@@ -83,17 +83,17 @@ def main():
             inicio = time.time()
             vivas = []
             cuadros = []
-            for indice, fuente, camara in zip(args.camaras, lecturas, camaras):
+            for posicion, (fuente, camara) in enumerate(zip(lecturas, camaras)):
                 cuadro, hora = camara.ultimo()
                 if cuadro is not None:
-                    vivas.append((indice, fuente, cuadro, hora))
+                    vivas.append((posicion, camara.nombre, fuente, cuadro, hora))
                     cuadros.append(cuadro)
             if cuadros:
                 cambios = {}
                 vistas = []
-                for (indice, fuente, cuadro, hora), cajas in zip(vivas, detector.detectar(cuadros)):
+                for (posicion, nombre, fuente, cuadro, hora), cajas in zip(vivas, detector.detectar(cuadros)):
                     cambios[fuente] = (hora, leer(cajas, cuadro, fichas))
-                    vistas.append((indice, cuadro, cajas))
+                    vistas.append((posicion, nombre, cuadro, cajas))
                 servidor.enviar_vistas(vistas)
                 grafo.propagar(cambios)
             time.sleep(max(0, 1 / args.cps - (time.time() - inicio)))

@@ -88,7 +88,7 @@ class Servidor:
         if not conexiones:
             return
         mensajes = []
-        for indice, cuadro, cajas in vistas:
+        for posicion, nombre, cuadro, cajas in vistas:
             alto, ancho = cuadro.shape[:2]
             ex = ANCHO_VISTA / ancho
             ey = ALTO_VISTA / alto
@@ -96,9 +96,9 @@ class Servidor:
             for caja in cajas:
                 escaladas.append(Caja(caja.clase, caja.x1 * ex, caja.y1 * ey, caja.x2 * ex, caja.y2 * ey, caja.confianza))
             vista = dibujar(cv2.resize(cuadro, (ANCHO_VISTA, ALTO_VISTA)), escaladas, None)
-            cv2.putText(vista, f"camara {indice}", (10, ALTO_VISTA - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+            cv2.putText(vista, f"camara {nombre}", (10, ALTO_VISTA - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
             _, jpeg = cv2.imencode(".jpg", vista, [cv2.IMWRITE_JPEG_QUALITY, 70])
-            mensajes.append(bytes([indice]) + jpeg.tobytes())
+            mensajes.append(bytes([posicion]) + jpeg.tobytes())
         for conexion in conexiones:
             for mensaje in mensajes:
                 try:
