@@ -4,6 +4,8 @@ import numpy as np
 
 from lector.detector import OPERACIONES
 
+GEMELAS = {"PUSH": "POP", "POP": "PUSH"}
+
 
 @dataclass
 class Bloque:
@@ -131,7 +133,11 @@ def leer(cajas, cuadro, fichas):
     for bloque in cadena:
         ranuras = [[]]
         if bloque.operacion is not None:
-            ranuras[0].append((bloque.operacion.clase, bloque.operacion.confianza))
+            clase = bloque.operacion.clase
+            confianza = bloque.operacion.confianza
+            ranuras[0].append((clase, confianza))
+            if clase in GEMELAS:
+                ranuras[0].append((GEMELAS[clase], confianza / 2))
         for _ in bloque.parametros:
             ranuras.append(candidatos[k])
             k += 1

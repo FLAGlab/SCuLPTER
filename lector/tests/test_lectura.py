@@ -2,6 +2,7 @@ import numpy as np
 
 from lector.detector import Caja
 from lector.lectura import agrupar, encadenar, leer, ordenar_parametros
+from lector.votacion import elegir, votar
 
 
 def bloque(x, y, operacion_a_la_izquierda=True):
@@ -104,7 +105,7 @@ def test_leer_arma_una_instruccion_por_bloque():
     assert len(instrucciones) == 2
     assert len(instrucciones[0]) == 3
     assert len(instrucciones[1]) == 3
-    assert instrucciones[0][0] == [("PUSH", 0.8)]
+    assert instrucciones[0][0] == [("PUSH", 0.8), ("POP", 0.4)]
     assert primeros(instrucciones[0][1:]) == ["pa16", "pa26"]
     assert primeros(instrucciones[1][1:]) == ["pa82", "pa92"]
     assert fichas.llamadas == 1
@@ -118,3 +119,20 @@ def test_un_bloque_sin_operacion_deja_la_ranura_vacia():
     instrucciones = leer(cajas, np.zeros((100, 600, 3), np.uint8), FichasFalsas())
     assert instrucciones[0][0] == []
     assert len(instrucciones[0]) == 3
+
+
+def test_un_pop_con_dos_parametros_se_corrige_a_push():
+    cajas = []
+    for caja in bloque(0, 0):
+        if caja.clase == "PUSH":
+            caja.clase = "POP"
+        cajas.append(caja)
+    lecturas = []
+    for _ in range(3):
+        lecturas.append(leer(cajas, np.zeros((100, 600, 3), np.uint8), FichasFalsas()))
+    votada = votar(lecturas)[0]
+
+    def aridad(nombres):
+        return len(nombres) == {"PUSH": 3, "POP": 2}[nombres[0]]
+
+    assert elegir(votada, aridad, 3)[0] == "PUSH"
