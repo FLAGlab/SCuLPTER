@@ -11,6 +11,6 @@ for (const ejemplo of EJEMPLOS) test(ejemplo.nombre, () => {
   const codigo = montaje.programa().map(i => [i.token, ...i.operandos].join(' ')).join('\n');
   const resultado = sculptEjecutar(codigo + '\n');
   assert.equal(resultado.valido, !ejemplo.error);
-  assert.deepEqual(resultado.traza.at(-1).pilas, ejemplo.esperado);
+  if (!ejemplo.sinFin) assert.deepEqual(resultado.traza.at(-1).pilas, ejemplo.esperado);
   assert.ok(resultado.traza.length > 1);
 });
