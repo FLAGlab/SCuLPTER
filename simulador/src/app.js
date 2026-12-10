@@ -876,11 +876,14 @@ function reemplazarProgramaDesdeCamara(instrucciones) {
       nuevo.acoplar(p.id, b.id, j);
     });
   });
+  const cambioLargo = nuevo.bloques.length !== montaje.bloques.length;
   montaje = nuevo; seleccionado = null; bloqueActivo = null;
   actualizar();
+  if (cambioLargo) encuadrar();
 }
 let websocketCamara = null;
 const vistasCamara = new Map();
+const TAMANOS_VISTA = ["", "grande", "completa"];
 function conectarCamara() {
   if (!$("camara-activa").checked || (websocketCamara && websocketCamara.readyState < 2)) return;
   const ws = new WebSocket("ws://localhost:8765");
@@ -903,7 +906,13 @@ function conectarCamara() {
       if (!img) {
         img = document.createElement("img");
         img.alt = `Cámara ${indice}`;
-        img.addEventListener("click", () => img.classList.toggle("grande"));
+        if (!vistasCamara.size) img.className = "grande";
+        img.title = "Clic para cambiar el tamaño";
+        img.addEventListener("click", () => {
+          const siguiente = TAMANOS_VISTA[(TAMANOS_VISTA.indexOf(img.className) + 1) % 3];
+          for (const otra of vistasCamara.values()) otra.className = "";
+          img.className = siguiente;
+        });
         vistasCamara.set(indice, img);
         $("vistas-camara").append(img);
       }

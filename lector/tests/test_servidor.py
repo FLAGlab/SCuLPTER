@@ -23,7 +23,7 @@ def test_cada_vista_sale_como_jpeg_con_la_posicion_de_su_camara():
     assert conexion.mensajes[0][0] == 0
     assert conexion.mensajes[1][0] == 1
     imagen = cv2.imdecode(np.frombuffer(conexion.mensajes[0][1:], np.uint8), cv2.IMREAD_COLOR)
-    assert imagen.shape == (360, 640, 3)
+    assert imagen.shape == (720, 1280, 3)
     assert imagen.any()
     assert not cuadro.any()
 

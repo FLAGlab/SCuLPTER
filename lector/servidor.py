@@ -14,8 +14,8 @@ from lector.votacion import HUECO
 SIMULADOR = Path(__file__).parents[1] / "simulador"
 PUERTO_WEB = 8000
 PUERTO_SOCKET = 8765
-ANCHO_VISTA = 640
-ALTO_VISTA = 360
+ANCHO_VISTA = 1280
+ALTO_VISTA = 720
 
 SIN_LEER = "<sin leer>"
 
@@ -23,6 +23,10 @@ SIN_LEER = "<sin leer>"
 class Archivos(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(SIMULADOR), **kwargs)
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
     def log_message(self, formato, *args):
         pass
@@ -98,7 +102,7 @@ class Servidor:
             for caja in cajas:
                 escaladas.append(Caja(caja.clase, caja.x1 * ex, caja.y1 * ey, caja.x2 * ex, caja.y2 * ey, caja.confianza))
             vista = dibujar(cv2.resize(cuadro, (ANCHO_VISTA, ALTO_VISTA)), escaladas, None)
-            cv2.putText(vista, f"camara {nombre}", (10, ALTO_VISTA - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+            cv2.putText(vista, f"camara {nombre}", (20, ALTO_VISTA - 24), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 255, 255), 2)
             _, jpeg = cv2.imencode(".jpg", vista, [cv2.IMWRITE_JPEG_QUALITY, 70])
             mensajes.append(bytes([posicion]) + jpeg.tobytes())
         for conexion in conexiones:
