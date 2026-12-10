@@ -16,7 +16,7 @@ camara 3 ─┘
 | `detector.py` | YOLO con 17 clases: `bloque`, `parametro`, las 13 operaciones, `conector` y `T`. Detecta los cuadros de todas las cámaras de una vez |
 | `fichas.py` | Reconoce cada parámetro dibujado: con un clasificador entrenado con recortes de las sesiones (`lector/modelos/fichas.pt`) o comparándolo con las fichas inscritas (DINOv2, sin entrenar) |
 | `lectura.py` | Cajas de una cámara → secuencia de instrucciones con candidatos |
-| `votacion.py` | Alinea las lecturas de todas las cámaras y vota ranura por ranura |
+| `votacion.py` | Alinea las lecturas recientes de todas las cámaras, vota ranura por ranura y descarta los bloques que se ven en menos de la mitad |
 | `grafo.py` | Grafo de dependencias: propaga sin glitches y numera las versiones |
 | `lenguaje.py` | Pregunta a Scala (el `interprete.js` del simulador) si un programa es válido |
 | `servidor.py` | Sirve el simulador y le manda cada versión por websocket |
@@ -46,8 +46,8 @@ npm run build:simulator      # genera simulador/generado/interprete.js
    `python3 -m lector.herramientas.capturar --sesion s3-programas --programa "PUSH a 3; PUSH a 5; ADD a"`
    Cada vez que se ejecuta con `--programa` crea una subcarpeta (`p01`, `p02`…) con sus fotos y un `programa.txt`. Cambia de programa saliendo con `q` y volviendo a ejecutar. Los parámetros se escriben con el nombre de su ficha, así que conviene inscribir las fichas el mismo día. Luego:
    `python3 -m lector.herramientas.medir --sesion lector/datos/fotos/s3-programas`
-   Lee cada instante con todas sus cámaras, vota y valida con Scala, igual que en vivo, y dice cuántos instantes salieron exactos y cuántos con las operaciones bien, junto con las lecturas equivocadas más comunes. Con `--camaras 3` mide solo esa cámara, para probar una demo con un único celular.
-8. **En vivo.** `python3 -m lector --camaras 0 1 2 3`, abre http://localhost:8000 y activa «Leer desde las cámaras» en la Mesa. En cada ronda se leen las 4 cámaras juntas y se votan juntas; el programa cambia cuando se repite igual en 3 rondas seguidas. Debajo del interruptor aparecen las 4 cámaras en vivo con sus recuadros y el número de cada bloque en el orden de lectura; un clic agranda una vista.
+   Vota juntos 15 instantes seguidos (`--ventana`) con todas sus cámaras y valida con Scala, igual que en vivo, y dice cuántos instantes salieron exactos y cuántos con las operaciones bien, junto con las lecturas equivocadas más comunes. Con `--camaras 3` mide solo esa cámara, para probar una demo con un único celular.
+8. **En vivo.** `python3 -m lector --camaras 0 1 2 3`, abre http://localhost:8000 y activa «Leer desde las cámaras» en la Mesa. En cada ronda se leen las 4 cámaras juntas y se votan juntas; el programa cambia cuando se repite igual en 3 rondas seguidas. Debajo del interruptor aparecen las 4 cámaras en vivo con sus recuadros y el número de cada bloque en el orden de lectura; la primera abre grande junto al programa, y cada clic en una vista la cambia entre el panel, grande y pantalla completa.
 
 ## Cámaras (Logitech C270)
 
@@ -70,7 +70,7 @@ Cualquier celular sirve como cámara, junto con las webcams:
 - Un iPhone con Continuity Camera aparece como una cámara más del Mac, con su índice. `ffmpeg -f avfoundation -list_devices true -i ""` lista los índices.
 - Si el celular no responde en 5 s, el lector avisa en vez de quedarse esperando. Si se corta el wifi después, la cámara se vuelve a conectar sola.
 - Las fotos y las vistas llevan la IP del celular como nombre (`0000_cam192.168.1.20.jpg`).
-- Cada celular es una cámara más en la votación: `--minimo 2` pide que coincidan dos; con una sola cámara basta una.
+- Cada celular es una cámara más en la votación. Se votan juntas las lecturas de los últimos `--memoria` segundos (8 por defecto), porque el detector suele fallar en una pieza distinta según el ángulo: conviene girar el programa o mover el celular. Con más memoria la lectura es más estable y tarda más en seguir los cambios. `--minimo 2` pide que coincidan al menos dos lecturas.
 
 ## Alcance
 

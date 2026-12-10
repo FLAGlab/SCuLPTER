@@ -96,6 +96,8 @@ def votar(lecturas):
 
     programa = []
     for columna in columnas:
+        if len(columna) * 2 < len(utiles):
+            continue
         largos = Counter()
         for instruccion in columna:
             largos[len(instruccion)] += 1

@@ -28,7 +28,8 @@ def main():
     parametros.add_argument("--sesion", required=True, help="carpeta con una subcarpeta por programa")
     parametros.add_argument("--modelo", default="lector/modelos/detector.pt")
     parametros.add_argument("--fichas", default="lector/modelos/fichas.pt", help="clasificador .pt o carpeta de fichas inscritas")
-    parametros.add_argument("--minimo", type=int, default=2, help="cámaras que deben coincidir")
+    parametros.add_argument("--minimo", type=int, default=2, help="lecturas que deben coincidir")
+    parametros.add_argument("--ventana", type=int, default=15, help="instantes seguidos que se votan juntos")
     parametros.add_argument("--camaras", nargs="+", help="mide solo estas cámaras, por ejemplo 3")
     args = parametros.parse_args()
 
@@ -57,13 +58,22 @@ def main():
         errores = Counter()
         bien = 0
         ops = 0
+        n = 0
+        recientes = []
         for clave in sorted(grupos):
             cuadros = []
             for foto in grupos[clave]:
                 cuadros.append(cv2.imread(str(foto)))
-            lecturas = []
+            leidas = []
             for cuadro, cajas in zip(cuadros, detector.detectar(cuadros)):
-                lecturas.append(leer(cajas, cuadro, fichas))
+                leidas.append(leer(cajas, cuadro, fichas))
+            recientes.append(leidas)
+            if len(recientes) < args.ventana:
+                continue
+            lecturas = []
+            for leidas in recientes[-args.ventana:]:
+                lecturas.extend(leidas)
+            n += 1
             minimo = min(args.minimo, len(lecturas))
             programa = []
             for votada in votar(lecturas):
@@ -75,7 +85,6 @@ def main():
             else:
                 errores[texto(programa)] += 1
 
-        n = len(grupos)
         total += n
         exactos += bien
         acertadas += ops

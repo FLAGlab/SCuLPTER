@@ -12,15 +12,13 @@ from lector.lenguaje import Lenguaje, codigo
 from lector.servidor import Servidor
 from lector.votacion import HUECO, elegir, votar
 
-VENTANA = 0.3
-
-
 def main():
     parametros = argparse.ArgumentParser()
     parametros.add_argument("--camaras", nargs="+", default=["0", "1", "3"], help="índices de cámaras del Mac o URLs de celulares")
     parametros.add_argument("--modelo", default="lector/modelos/detector.pt")
     parametros.add_argument("--fichas", default="lector/modelos/fichas.pt", help="clasificador .pt o carpeta de fichas inscritas")
-    parametros.add_argument("--minimo", type=int, default=2, help="cámaras que deben coincidir")
+    parametros.add_argument("--minimo", type=int, default=2, help="lecturas que deben coincidir")
+    parametros.add_argument("--memoria", type=float, default=8, help="segundos de lecturas que se votan juntas")
     parametros.add_argument("--cps", type=float, default=5, help="rondas por segundo, como máximo")
     args = parametros.parse_args()
 
@@ -29,19 +27,23 @@ def main():
     servidor = Servidor()
     servidor.arrancar()
 
+    historial = {}
+
     def votar_ventana(lecturas):
-        recientes = []
         ahora = 0.0
-        for lectura in lecturas:
+        for posicion, lectura in enumerate(lecturas):
             if lectura is not None:
-                recientes.append(lectura)
-                ahora = max(ahora, lectura[0])
-        if not recientes:
-            return None
+                hora, instrucciones = lectura
+                historial[(posicion, hora)] = instrucciones
+                ahora = max(ahora, hora)
         vigentes = []
-        for hora, instrucciones in recientes:
-            if ahora - hora <= VENTANA:
-                vigentes.append(instrucciones)
+        for posicion, hora in sorted(historial):
+            if ahora - hora <= args.memoria:
+                vigentes.append(historial[(posicion, hora)])
+            else:
+                del historial[(posicion, hora)]
+        if not vigentes:
+            return None
         minimo = min(args.minimo, len(vigentes))
         programa = []
         for votada in votar(vigentes):

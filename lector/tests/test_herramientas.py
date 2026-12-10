@@ -18,6 +18,13 @@ def test_el_signo_de_pregunta_es_una_clase_valida_en_yaml(tmp_path):
     assert '  16: "T"' in texto
 
 
+def test_una_caja_repite_a_otra_de_su_clase_casi_en_el_mismo_lugar():
+    caja = Caja("bloque", 0, 0, 100, 30)
+    assert caja.repite(Caja("bloque", 5, 0, 105, 30))
+    assert not caja.repite(Caja("bloque", 90, 0, 190, 30))
+    assert not caja.repite(Caja("PUSH", 5, 0, 105, 30))
+
+
 def test_dibujar_no_cambia_el_cuadro_original():
     cuadro = np.zeros((200, 400, 3), np.uint8)
     cajas = [

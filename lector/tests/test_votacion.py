@@ -42,9 +42,14 @@ def test_gana_lo_que_ven_mas_camaras():
     assert nombres(programa) == [["PUSH", "a", "2"]]
 
 
-def test_lo_que_ve_una_sola_camara_queda_como_hueco():
-    programa = votar([[PUSH, DUP], [PUSH], [PUSH]])
+def test_lo_que_ve_una_de_dos_camaras_queda_como_hueco():
+    programa = votar([[PUSH, DUP], [PUSH]])
     assert nombres(programa, minimo=2) == [["PUSH", "a", "2"], [HUECO, HUECO]]
+
+
+def test_un_bloque_que_casi_nadie_ve_se_descarta():
+    programa = votar([[PUSH, DUP], [PUSH], [PUSH]])
+    assert nombres(programa) == [["PUSH", "a", "2"]]
 
 
 def test_el_lenguaje_descarta_la_combinacion_invalida():
