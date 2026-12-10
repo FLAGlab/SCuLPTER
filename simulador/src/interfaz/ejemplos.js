@@ -1,5 +1,7 @@
 import { EJEMPLOS, montajeEjemplo } from '../modelo/ejemplos.mjs';
 
+const OFICIALES = ['Para empezar', 'Clásicos', 'Desafío'];
+
 const $ = id => document.getElementById(id);
 const escapar = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -46,7 +48,7 @@ export function crearEjemplos({ cargarEjemplo, restaurar, verGravedad }) {
   lista.id = 'vistas-lista';
   lista.hidden = true;
   $('paleta').append(lista);
-  let elegido = 0;
+  let elegido = EJEMPLOS.findIndex(e => OFICIALES.includes(e.categoria));
 
   raiz.innerHTML = `
     <div id="vistas-lienzo">
@@ -70,11 +72,13 @@ export function crearEjemplos({ cargarEjemplo, restaurar, verGravedad }) {
   function elegir(indice) {
     elegido = indice;
     const ejemplo = EJEMPLOS[indice];
-    lista.innerHTML = '<h2>Ejemplos</h2>' + EJEMPLOS.map((e, i) => {
-      let clase = 'layer';
-      if (i === indice) clase += ' sel';
-      return `<button class="${clase}" data-ejemplo="${i}">${e.nombre}</button>`;
-    }).join('');
+    const oficiales = ['<h2>Página oficial</h2>'];
+    const propios = ['<h2>Más ejemplos</h2>'];
+    EJEMPLOS.forEach((e, i) => {
+      const grupo = OFICIALES.includes(e.categoria) ? oficiales : propios;
+      grupo.push(`<button class="layer${i === indice ? ' sel' : ''}" data-ejemplo="${i}">${e.nombre}</button>`);
+    });
+    lista.innerHTML = [...oficiales, ...propios].join('');
     $('ejemplo-nombre').textContent = ejemplo.nombre;
     $('ejemplo-codigo').textContent = ejemplo.codigo;
     $('ejemplo-descripcion').textContent = ejemplo.descripcion;
