@@ -1,7 +1,9 @@
+import cv2
 import numpy as np
 
 from lector.detector import Caja
 from lector.herramientas.entrenar import escribir_yaml
+from lector.herramientas.entrenar_fichas import preparar
 from lector.herramientas.prellenar import renglones
 from lector.herramientas.ver import dibujar
 
@@ -36,3 +38,15 @@ def test_dibujar_no_cambia_el_cuadro_original():
     assert vista.shape == cuadro.shape
     assert vista.any()
     assert not cuadro.any()
+
+
+def test_las_variantes_de_una_ficha_quedan_junto_a_sus_recortes(tmp_path):
+    for nombre in ["a", "4"]:
+        carpeta = tmp_path / "recortes" / nombre
+        carpeta.mkdir(parents=True)
+        for i in range(10):
+            cv2.imwrite(str(carpeta / f"{i}.png"), np.full((40, 50, 3), 200, np.uint8))
+    preparar(tmp_path / "recortes", tmp_path / "datos", 3, np.random.default_rng(0))
+    for nombre in ["a", "4"]:
+        assert len(list((tmp_path / "datos" / "train" / nombre).glob("*.png"))) == 12
+        assert len(list((tmp_path / "datos" / "val" / nombre).glob("*.png"))) == 1

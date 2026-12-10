@@ -14,7 +14,7 @@ camara 3 ─┘
 | --- | --- |
 | `camaras.py` | Un hilo por cámara; guarda solo el último cuadro |
 | `detector.py` | YOLO con 17 clases: `bloque`, `parametro`, las 13 operaciones, `conector` y `T`. Detecta los cuadros de todas las cámaras de una vez |
-| `fichas.py` | Reconoce cada parámetro dibujado: con un clasificador entrenado con recortes de las sesiones (`lector/modelos/fichas.pt`) o comparándolo con las fichas inscritas (DINOv2, sin entrenar) |
+| `fichas.py` | Reconoce cada parámetro dibujado: con un clasificador entrenado con los recortes de cada ficha (`lector/modelos/fichas.pt`) |
 | `lectura.py` | Cajas de una cámara → secuencia de instrucciones con candidatos |
 | `votacion.py` | Alinea las lecturas recientes de todas las cámaras, vota ranura por ranura y descarta los bloques que se ven en menos de la mitad |
 | `grafo.py` | Grafo de dependencias: propaga sin glitches y numera las versiones |
@@ -38,13 +38,14 @@ npm run build:simulator      # genera simulador/generado/interprete.js
    Exporta como «Ultralytics YOLO Detection» en `lector/datos/dataset/`. Procura que cada operación aparezca en varias fotos y desde varias cámaras.
 3. **Detector.** `python3 -m lector.herramientas.entrenar`. Queda en `lector/modelos/detector.pt`.
 4. **El resto, corrigiendo en vez de dibujar.** `python3 -m lector.herramientas.prellenar --fotos lector/datos/fotos/s2-objetos` crea `s2-objetos-etiquetas.zip`; en CVAT se importa como «YOLO 1.1» sobre las mismas fotos y solo se corrigen las cajas. Se vuelve a entrenar y se repite.
-5. **Fichas.** Por defecto se usa el clasificador `lector/modelos/fichas.pt`, entrenado con los recortes de cada parámetro que salen de las fotos etiquetadas de `s3-programas`, donde se sabe qué programa estaba armado. Con las fichas del 9 de diciembre acierta 42 de 46 recortes de validación; comparando con fichas inscritas a mano, 11 de 46. Para usar fichas inscritas, pasa `--fichas lector/datos/fichas` e inscríbelas al empezar cada sesión:
-   `python3 -m lector.herramientas.inscribir --nombre triangulo`
-   `python3 -m lector.herramientas.inscribir --nombre -10`
+5. **Fichas.** Se reconocen con el clasificador `lector/modelos/fichas.pt`. Para agregar un número o un dibujo nuevo, pon su ficha en un bloque, sola ante la cámara, y grábala:
+   `python3 -m lector.herramientas.inscribir --nombre 4 --camara 1`
+   El detector la encuentra y guarda 200 recortes: pulsa espacio y muévela despacio, girándola y cambiando la distancia y el ángulo. La variedad importa más que la cantidad: con 35 recortes casi iguales reconoció menos de la mitad de las fichas; con 60 variados, un 74 %. Luego entrena con todas las fichas (unos 5 minutos):
+   `python3 -m lector.herramientas.entrenar_fichas`
 6. **Ver los recuadros.** `python3 -m lector.herramientas.ver` muestra las 4 cámaras con cada bloque numerado en el orden de lectura y cada ficha con su nombre. Con `--fotos carpeta --salida carpeta-vista` dibuja sobre fotos guardadas.
 7. **Medir la lectura.** Arma un programa en la mesa y captura una ráfaga diciendo cuál es:
    `python3 -m lector.herramientas.capturar --sesion s3-programas --programa "PUSH a 3; PUSH a 5; ADD a"`
-   Cada vez que se ejecuta con `--programa` crea una subcarpeta (`p01`, `p02`…) con sus fotos y un `programa.txt`. Cambia de programa saliendo con `q` y volviendo a ejecutar. Los parámetros se escriben con el nombre de su ficha, así que conviene inscribir las fichas el mismo día. Luego:
+   Cada vez que se ejecuta con `--programa` crea una subcarpeta (`p01`, `p02`…) con sus fotos y un `programa.txt`. Cambia de programa saliendo con `q` y volviendo a ejecutar. Los parámetros se escriben con el nombre de su ficha, así que deben estar inscritas. Luego:
    `python3 -m lector.herramientas.medir --sesion lector/datos/fotos/s3-programas`
    Vota juntos 15 instantes seguidos (`--ventana`) con todas sus cámaras y valida con Scala, igual que en vivo, y dice cuántos instantes salieron exactos y cuántos con las operaciones bien, junto con las lecturas equivocadas más comunes. Con `--camaras 3` mide solo esa cámara, para probar una demo con un único celular.
 8. **En vivo.** `python3 -m lector --camaras 0 1 2 3`, abre http://localhost:8000 y activa «Leer desde las cámaras» en la Mesa. En cada ronda se leen las 4 cámaras juntas y se votan juntas; el programa cambia cuando se repite igual en 3 rondas seguidas. Debajo del interruptor aparecen las 4 cámaras en vivo con sus recuadros y el número de cada bloque en el orden de lectura; la primera abre grande junto al programa, y cada clic en una vista la cambia entre el panel, grande y pantalla completa.
