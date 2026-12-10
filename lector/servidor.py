@@ -33,6 +33,7 @@ class Servidor:
         self.conexiones = set()
         self.candado = threading.Lock()
         self.ultimo = None
+        self.al_recibir = None
 
     def arrancar(self):
         web = ThreadingHTTPServer(("localhost", PUERTO_WEB), Archivos)
@@ -49,8 +50,9 @@ class Servidor:
         if ultimo is not None:
             conexion.send(ultimo)
         try:
-            for _ in conexion:
-                pass
+            for mensaje in conexion:
+                if self.al_recibir is not None and isinstance(mensaje, str):
+                    self.al_recibir(json.loads(mensaje), conexion)
         except ConnectionClosed:
             pass
         finally:

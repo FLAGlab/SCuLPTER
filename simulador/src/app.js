@@ -886,9 +886,10 @@ function conectarCamara() {
   const ws = new WebSocket("ws://localhost:8765");
   ws.binaryType = "arraybuffer";
   websocketCamara = ws;
-  ws.onopen = () => { $("estado-camara").textContent = "Conectado al lector."; $("estado-camara").className = "conectado"; };
+  ws.onopen = () => { $("estado-camara").textContent = "Conectado al lector."; $("estado-camara").className = "conectado"; $("agregar-camara").hidden = false; };
   ws.onclose = () => {
     $("estado-camara").textContent = "Sin conexión con el lector."; $("estado-camara").className = "desconectado";
+    $("agregar-camara").hidden = true;
     for (const img of vistasCamara.values()) URL.revokeObjectURL(img.src);
     vistasCamara.clear(); $("vistas-camara").replaceChildren();
     setTimeout(conectarCamara, 2000);
@@ -911,11 +912,26 @@ function conectarCamara() {
       if (anterior) URL.revokeObjectURL(anterior);
       return;
     }
-    if (!listo) return;
-    try { const mensaje = JSON.parse(e.data); if (mensaje.tipo === "programa") reemplazarProgramaDesdeCamara(mensaje.instrucciones); }
+    try {
+      const mensaje = JSON.parse(e.data);
+      if (mensaje.tipo === "camara") {
+        $("estado-camara").textContent = mensaje.mensaje; $("estado-camara").className = mensaje.conectada ? "conectado" : "error";
+        $("agregar-camara").querySelector("button").disabled = false;
+        if (mensaje.conectada) $("origen-camara").value = "";
+      }
+      if (listo && mensaje.tipo === "programa") reemplazarProgramaDesdeCamara(mensaje.instrucciones);
+    }
     catch (error) { aviso(`No se pudo reconstruir la lectura: ${error.message}`); }
   };
 }
+$("agregar-camara").addEventListener("submit", e => {
+  e.preventDefault();
+  const origen = $("origen-camara").value.trim();
+  if (!origen || websocketCamara?.readyState !== 1) return;
+  websocketCamara.send(JSON.stringify({ tipo: "agregar-camara", origen }));
+  $("estado-camara").textContent = `Conectando con ${origen}…`; $("estado-camara").className = "conectado";
+  $("agregar-camara").querySelector("button").disabled = true;
+});
 let gravedadActiva = false, cuerposGravedad = [], instanteGravedad = 0, sujecion = null;
 function prepararGravedad() {
   cuerposGravedad = []; instanteGravedad = performance.now();

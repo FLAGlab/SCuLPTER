@@ -6,19 +6,27 @@ import cv2
 
 ANCHO = 1920
 ALTO = 1080
+ESPERA = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000]
 
 
 class Camara:
     def __init__(self, origen):
-        origen = str(origen)
+        origen = str(origen).strip()
         self.nombre = origen
         self.red = not origen.isdigit()
         if self.red:
+            if "://" not in origen:
+                if ":" not in origen:
+                    origen += ":8080"
+                origen = "http://" + origen
+            if urlparse(origen).path in ("", "/"):
+                origen = origen.rstrip("/") + "/video"
             self.nombre = urlparse(origen).hostname
             self.origen = origen
+            self.captura = cv2.VideoCapture(origen, cv2.CAP_FFMPEG, ESPERA)
         else:
             self.origen = int(origen)
-        self.captura = cv2.VideoCapture(self.origen)
+            self.captura = cv2.VideoCapture(self.origen)
         if not self.captura.isOpened():
             raise RuntimeError(f"No se pudo abrir la cámara {origen}")
         self.captura.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc("M", "J", "P", "G"))
@@ -38,7 +46,7 @@ class Camara:
             if not ok:
                 time.sleep(0.5)
                 if self.red:
-                    self.captura.open(self.origen)
+                    self.captura.open(self.origen, cv2.CAP_FFMPEG, ESPERA)
                 continue
             with self.candado:
                 self.cuadro = cuadro

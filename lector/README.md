@@ -58,12 +58,18 @@ npm run build:simulator      # genera simulador/generado/interprete.js
 
 ## Celulares
 
-`--camaras` acepta índices de cámaras del Mac y URLs de celulares, mezclados: `python3 -m lector --camaras 3 http://192.168.1.20:8080/video`. Lo mismo vale para `capturar`, `ver` e `inscribir --camara`.
+Cualquier celular sirve como cámara, junto con las webcams:
 
-- Un iPhone con Continuity Camera aparece como una cámara más del Mac. `ffmpeg -f avfoundation -list_devices true -i ""` lista los índices.
-- Cualquier otro celular, Android o iPhone, necesita una app que transmita la cámara por wifi como MJPEG o RTSP, conectada a la misma red que el Mac. La URL la muestra la app; con IP Webcam en Android es `http://IP:8080/video`.
+1. Instala en el celular una app que transmita la cámara por wifi. En Android, IP Webcam: pulsa «Iniciar servidor» y anota la IP que muestra abajo, por ejemplo `192.168.1.20`.
+2. Conecta el celular a la misma red wifi que el Mac.
+3. Agrégalo de una de dos formas:
+   - **Desde la interfaz**, con el lector ya en marcha: en la Mesa, con «Leer desde las cámaras» activo, escribe la IP en el campo del panel Cámaras y pulsa «Agregar». Entra en la votación desde la siguiente ronda, sin reiniciar nada.
+   - **Al arrancar**, junto a los índices de las webcams: `python3 -m lector --camaras 0 1 192.168.1.20`. Lo mismo vale para `capturar`, `ver` e `inscribir --camara`.
+
+- Basta con la IP: se completa como `http://IP:8080/video`, la dirección de IP Webcam. Con otro puerto se escribe `IP:puerto` (DroidCam usa `IP:4747`). También se acepta la URL completa, incluido RTSP.
+- Un iPhone con Continuity Camera aparece como una cámara más del Mac, con su índice. `ffmpeg -f avfoundation -list_devices true -i ""` lista los índices.
+- Si el celular no responde en 5 s, el lector avisa en vez de quedarse esperando. Si se corta el wifi después, la cámara se vuelve a conectar sola.
 - Las fotos y las vistas llevan la IP del celular como nombre (`0000_cam192.168.1.20.jpg`).
-- Si se corta el wifi, la cámara se vuelve a conectar sola.
 - Cada celular es una cámara más en la votación: `--minimo 2` pide que coincidan dos; con una sola cámara basta una.
 
 ## Alcance

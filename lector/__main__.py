@@ -1,7 +1,9 @@
 import argparse
+import json
+import threading
 import time
 
-from lector.camaras import abrir
+from lector.camaras import Camara, abrir
 from lector.detector import Detector
 from lector.fichas import abrir as abrir_fichas
 from lector.grafo import Estable, Grafo
@@ -76,11 +78,37 @@ def main():
 
     grafo.escuchar(veredicto, mostrar)
 
+    nuevas = []
+    candado = threading.Lock()
+
+    def agregar(mensaje, conexion):
+        if mensaje.get("tipo") != "agregar-camara":
+            return
+        try:
+            camara = Camara(mensaje.get("origen", ""))
+        except RuntimeError as error:
+            respuesta = {"tipo": "camara", "conectada": False, "mensaje": str(error)}
+        else:
+            with candado:
+                nuevas.append(camara)
+            respuesta = {"tipo": "camara", "conectada": True, "mensaje": f"Cámara {camara.nombre} conectada."}
+            print(respuesta["mensaje"])
+        conexion.send(json.dumps(respuesta))
+
+    servidor.al_recibir = agregar
+
     detector = Detector(args.modelo)
     camaras = abrir(args.camaras)
     try:
         while True:
             inicio = time.time()
+            with candado:
+                for camara in nuevas:
+                    fuente = grafo.fuente(f"camara {camara.nombre}")
+                    camaras.append(camara)
+                    lecturas.append(fuente)
+                    votado.entradas.append(fuente)
+                nuevas.clear()
             vivas = []
             cuadros = []
             for posicion, (fuente, camara) in enumerate(zip(lecturas, camaras)):
