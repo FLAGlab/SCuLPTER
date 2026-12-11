@@ -121,7 +121,7 @@ def votar(lecturas):
 def elegir(votada, es_valida, minimo):
     incompleta = False
     for ranura in votada:
-        if not ranura or ranura[0][2] < minimo:
+        if not ranura or ranura[0][0] == HUECO or ranura[0][2] < minimo:
             incompleta = True
 
     if incompleta:

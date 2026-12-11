@@ -64,3 +64,13 @@ def test_el_lenguaje_descarta_la_combinacion_invalida():
 
 def test_sin_lecturas_no_hay_programa():
     assert votar([[], []]) == []
+
+
+def sin_hueco(nombres):
+    return HUECO not in nombres
+
+
+def test_una_ficha_desconocida_queda_como_hueco():
+    desconocida = [[("DIV", 0.9)], [("a", 0.9)], [(HUECO, 0.6), ("3", 0.4)]]
+    programa = votar([[desconocida], [desconocida]])
+    assert nombres(programa, sin_hueco, minimo=2) == [["DIV", "a", HUECO]]
