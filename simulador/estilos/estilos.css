@@ -147,8 +147,9 @@ button { cursor: pointer; }
 #vistas-camara:empty { display: none; }
 #vistas-camara img { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--field); cursor: zoom-in; }
 #vistas-camara img:only-child { grid-column: span 2; }
-#vistas-camara img.grande, #vistas-camara img.completa { position: fixed; left: 272px; top: 12px; z-index: 10; box-shadow: var(--sombra); }
-#vistas-camara img.grande { width: max(480px, (100vw - 584px) * .6); }
+#vistas-camara.grande, #vistas-camara img.completa { position: fixed; left: 272px; top: 12px; z-index: 10; }
+#vistas-camara.grande { width: max(480px, (100vw - 584px) * .6); margin: 0; }
+#vistas-camara.grande img, #vistas-camara img.completa { box-shadow: var(--sombra); }
 #vistas-camara img.completa { left: 12px; right: 12px; margin: auto; width: min(100vw - 24px, (100vh - 24px) * 16 / 9); cursor: zoom-out; }
 
 #lista-programa { display: flex; flex-direction: column; gap: 2px; }
