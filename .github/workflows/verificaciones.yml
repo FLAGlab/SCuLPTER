@@ -1,0 +1,34 @@
+name: Verificaciones
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: VirtusLab/scala-cli-setup@v1
+        with:
+          scala-cli-version: 1.16.0
+      - name: Compilar el intérprete de Scala
+        run: npm run build:simulator
+      - name: Pruebas del simulador
+        run: npm run test:simulador
+      - name: Pruebas del lector
+        run: |
+          python3 -m pip install numpy opencv-python-headless "websockets>=12" pytest
+          npm run test:lector
