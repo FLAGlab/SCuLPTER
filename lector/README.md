@@ -14,7 +14,7 @@ camara 3 ─┘
 | --- | --- |
 | `camaras.py` | Un hilo por cámara; guarda solo el último cuadro |
 | `detector.py` | YOLO con 17 clases: `bloque`, `parametro`, las 13 operaciones, `conector` y `T`. Detecta los cuadros de todas las cámaras de una vez |
-| `fichas.py` | Reconoce cada parámetro dibujado: con un clasificador entrenado con los recortes de cada ficha (`lector/modelos/fichas.pt`) |
+| `fichas.py` | Reconoce cada parámetro dibujado: con un clasificador entrenado con los recortes de cada ficha (`lector/modelos/fichas.pt`). Si no conoce el dibujo, deja un hueco |
 | `lectura.py` | Cajas de una cámara → secuencia de instrucciones con candidatos |
 | `votacion.py` | Alinea las lecturas recientes de todas las cámaras, vota ranura por ranura y descarta los bloques que se ven en menos de la mitad |
 | `grafo.py` | Grafo de dependencias: propaga sin glitches y numera las versiones |
@@ -27,6 +27,14 @@ camara 3 ─┘
 python3 -m pip install -r lector/requirements.txt
 npm install
 npm run build:simulator      # genera simulador/generado/interprete.js
+```
+
+Los modelos ya entrenados (`detector.pt` y `fichas.pt`) se descargan aparte:
+
+```bash
+mkdir -p lector/modelos
+curl -L -o lector/modelos/detector.pt https://github.com/FLAGlab/SCuLPTER/releases/download/modelos-v1/detector.pt
+curl -L -o lector/modelos/fichas.pt https://github.com/FLAGlab/SCuLPTER/releases/download/modelos-v1/fichas.pt
 ```
 
 ## Flujo de trabajo
@@ -48,7 +56,7 @@ npm run build:simulator      # genera simulador/generado/interprete.js
    Cada vez que se ejecuta con `--programa` crea una subcarpeta (`p01`, `p02`…) con sus fotos y un `programa.txt`. Cambia de programa saliendo con `q` y volviendo a ejecutar. Los parámetros se escriben con el nombre de su ficha, así que deben estar inscritas. Luego:
    `python3 -m lector.herramientas.medir --sesion lector/datos/fotos/s3-programas`
    Vota juntos 15 instantes seguidos (`--ventana`) con todas sus cámaras y valida con Scala, igual que en vivo, y dice cuántos instantes salieron exactos y cuántos con las operaciones bien, junto con las lecturas equivocadas más comunes. Con `--camaras 3` mide solo esa cámara, para probar una demo con un único celular.
-8. **En vivo.** `python3 -m lector --camaras 0 1 2 3`, abre http://localhost:8000 y activa «Leer desde las cámaras» en la Mesa. En cada ronda se leen las 4 cámaras juntas y se votan juntas; el programa cambia cuando se repite igual en 3 rondas seguidas. Debajo del interruptor aparecen las 4 cámaras en vivo con sus recuadros y el número de cada bloque en el orden de lectura; la primera abre grande junto al programa, y cada clic en una vista la cambia entre el panel, grande y pantalla completa.
+8. **En vivo.** `python3 -m lector --camaras 0 1 2 3`, abre http://localhost:8000 y activa «Leer desde las cámaras» en la Mesa. En cada ronda se leen las 4 cámaras juntas y se votan juntas; el programa cambia cuando se repite igual en 3 rondas seguidas. Junto al programa aparecen las 4 cámaras en vivo a la vez, con sus recuadros y el número de cada bloque en el orden de lectura. Un clic en una vista la abre en pantalla completa, otro las pasa al panel y otro las devuelve junto al programa.
 
 ## Cámaras (Logitech C270)
 
